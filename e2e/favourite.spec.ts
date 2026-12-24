@@ -90,6 +90,72 @@ async function switchFavourite(metro: Metro, button: 'up' | 'down', favourite: F
   await expectSelection(metro, favourite, before);
 }
 
+// Start the longest test first instead of leaving a slow tail.
+test.describe('full native data budget', () => {
+  test.use({ largeNetwork: true });
+  test('16 real-button favourites survive 160 switches, source updates and relaunch without heap growth', async ({ metro }) => {
+    test.setTimeout(180_000);
+    expect(metro.stations).toHaveLength(50);
+    await saveFavourite(metro, { large: true });
+    const favourites = [metro.favourite];
+    // Add the other fifteen distinct stations via the actual native menus.
+    for (let row = 0; row < 16; row++) if (row !== 1) favourites.push(await addStation(metro, row));
+    expect(new Set(favourites.map(favourite => JSON.stringify(favourite))).size).toBe(16);
+
+    let selected = 15;
+    for (let i = 0; i < 160; i++) {
+      // Whole cycles in BOTH directions exercise all slots and wraparound,
+      // rather than just toggling between two cached favourites.
+      const button = i % 32 < 16 ? 'down' : 'up';
+      selected = (selected + (button === 'down' ? 1 : 15)) % 16;
+      await switchFavourite(metro, button, favourites[selected]);
+      // New source data, including second-precision rendering, during churn.
+      if (i % 8 === 0) await metro.publish([90 + i, 150 + i, 210 + i], 's');
+    }
+    const switches = () => metro.memory.filter(sample => sample.reason.startsWith('switch'));
+    await expect.poll(() => switches().length, { message: 'Native switch heap samples through switch 176' }).toBe(12);
+    expect(metro.memory.some(sample => sample.reason === 'catalog')).toBe(true);
+    // Creation accounts for 16 selections. Allow another 32 switches for
+    // lazy system fonts/SDK allocations, then bound the entire high-water range.
+    const steady = switches().slice(3);
+    const used = steady.map(sample => sample.used);
+    expect(Math.max(...used) - Math.min(...used), 'Heap stabilizes after warmup').toBeLessThanOrEqual(4096);
+
+    // Make the two most recently visited routes deterministic before closing.
+    await switchFavourite(metro, 'down', favourites[0]);
+    await metro.publish([3, 4, 5]);
+    await switchFavourite(metro, 'up', favourites[15]);
+    await metro.publish([3, 4, 5]);
+    await metro.relaunch();
+    await metro.expectScreen('saved-full-favourites', 'arrivals');
+    await metro.press('down');
+    await metro.expectScreen('saved-first-favourite', 'arrivals');
+    await metro.press('down');
+    await metro.expectScreen('uncached-favourite', 'arrivals'); // Other routes were RAM-only.
+
+    const before = metro.commands.length;
+    await metro.startPhone();
+    await expectSelection(metro, favourites[1], before);
+    selected = 1;
+    // Verify every persisted route ID and wraparound, not just the last
+    // screen or phone storage. Aeroporto also needs the opposite destination.
+    for (let i = 0; i < 16; i++) {
+      selected = (selected + 1) % 16;
+      await switchFavourite(metro, 'down', favourites[selected]);
+    }
+    await metro.publish([3, 4, 5]);
+    await metro.press('back');
+    await metro.expectScreen('full-favourites');
+    for (let i = 0; i < 2; i++) await metro.press('up');
+    await metro.expectScreen('favourites-add-limit'); // Two-digit 17/18 stays visible on Round 2.
+    await metro.press('select');
+    await metro.expectScreen('favourites-limit');
+    await metro.press('back');
+    expect(metro.memory.filter(sample => sample.reason === 'ready')).toHaveLength(2);
+    expect(Math.min(...metro.memory.map(sample => sample.free)), 'At least 50 KiB heap headroom throughout').toBeGreaterThanOrEqual(50 * 1024);
+  });
+});
+
 test('reopen immediately from the watch cache, then receive fresh arrivals', async ({ metro }) => {
   await saveFavourite(metro);
   await captureStoreScreen(metro, 'arrivals');
@@ -466,66 +532,5 @@ test.describe('full native data budget', () => {
     await metro.startPhone();
     await metro.publish([3, 4, 5]); // Require fresh route data before asserting LIVE.
     await metro.expectScreen('arrivals-blue');
-  });
-  test('16 real-button favourites survive 160 switches, source updates and relaunch without heap growth', async ({ metro }) => {
-    test.setTimeout(180_000);
-    expect(metro.stations).toHaveLength(50);
-    await saveFavourite(metro, { large: true });
-    const favourites = [metro.favourite];
-    // Add the other fifteen distinct stations via the actual native menus.
-    for (let row = 0; row < 16; row++) if (row !== 1) favourites.push(await addStation(metro, row));
-    expect(new Set(favourites.map(favourite => JSON.stringify(favourite))).size).toBe(16);
-
-    let selected = 15;
-    for (let i = 0; i < 160; i++) {
-      // Whole cycles in BOTH directions exercise all slots and wraparound,
-      // rather than just toggling between two cached favourites.
-      const button = i % 32 < 16 ? 'down' : 'up';
-      selected = (selected + (button === 'down' ? 1 : 15)) % 16;
-      await switchFavourite(metro, button, favourites[selected]);
-      // New source data, including second-precision rendering, during churn.
-      if (i % 8 === 0) await metro.publish([90 + i, 150 + i, 210 + i], 's');
-    }
-    const switches = () => metro.memory.filter(sample => sample.reason.startsWith('switch'));
-    await expect.poll(() => switches().length, { message: 'Native switch heap samples through switch 176' }).toBe(12);
-    expect(metro.memory.some(sample => sample.reason === 'catalog')).toBe(true);
-    // Creation accounts for 16 selections. Allow another 32 switches for
-    // lazy system fonts/SDK allocations, then bound the entire high-water range.
-    const steady = switches().slice(3);
-    const used = steady.map(sample => sample.used);
-    expect(Math.max(...used) - Math.min(...used), 'Heap stabilizes after warmup').toBeLessThanOrEqual(4096);
-
-    // Make the two most recently visited routes deterministic before closing.
-    await switchFavourite(metro, 'down', favourites[0]);
-    await metro.publish([3, 4, 5]);
-    await switchFavourite(metro, 'up', favourites[15]);
-    await metro.publish([3, 4, 5]);
-    await metro.relaunch();
-    await metro.expectScreen('saved-full-favourites', 'arrivals');
-    await metro.press('down');
-    await metro.expectScreen('saved-first-favourite', 'arrivals');
-    await metro.press('down');
-    await metro.expectScreen('uncached-favourite', 'arrivals'); // Other routes were RAM-only.
-
-    const before = metro.commands.length;
-    await metro.startPhone();
-    await expectSelection(metro, favourites[1], before);
-    selected = 1;
-    // Verify every persisted route ID and wraparound, not just the last
-    // screen or phone storage. Aeroporto also needs the opposite destination.
-    for (let i = 0; i < 16; i++) {
-      selected = (selected + 1) % 16;
-      await switchFavourite(metro, 'down', favourites[selected]);
-    }
-    await metro.publish([3, 4, 5]);
-    await metro.press('back');
-    await metro.expectScreen('full-favourites');
-    for (let i = 0; i < 2; i++) await metro.press('up');
-    await metro.expectScreen('favourites-add-limit'); // Two-digit 17/18 stays visible on Round 2.
-    await metro.press('select');
-    await metro.expectScreen('favourites-limit');
-    await metro.press('back');
-    expect(metro.memory.filter(sample => sample.reason === 'ready')).toHaveLength(2);
-    expect(Math.min(...metro.memory.map(sample => sample.free)), 'At least 50 KiB heap headroom throughout').toBeGreaterThanOrEqual(50 * 1024);
   });
 });
