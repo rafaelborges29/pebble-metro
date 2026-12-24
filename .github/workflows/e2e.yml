@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       workers:
-        description: Workers per watch runner (benchmark 2/3/4)
+        description: Workers per watch runner (benchmark 3/4/5)
         type: choice
-        options: ['2', '3', '4']
-        default: '3'
+        options: ['3', '4', '5']
+        default: '5'
       repeat:
         description: Complete suite repetitions (retries remain disabled)
         type: choice
