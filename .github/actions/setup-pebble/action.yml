@@ -14,16 +14,15 @@ runs:
     - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
     - shell: bash
       run: npm ci
+    # The Ubuntu runner image already has Chromium's shared libraries; --with-deps
+    # only adds fonts that no test needs, and its download can take minutes.
     - if: inputs.browser == 'true'
       shell: bash
-      run: npx playwright install --with-deps --only-shell chromium
+      run: npx playwright install --only-shell chromium
     - name: Install emulator runtime libraries
       shell: bash
-      env:
-        INSTALL_BROWSER: ${{ inputs.browser }}
       run: |
-        # Playwright already refreshed apt indexes when installing browser deps.
-        if [[ "$INSTALL_BROWSER" != true ]]; then sudo apt-get update; fi
+        sudo apt-get update
         sudo apt-get install -y --no-install-recommends \
           libsdl2-2.0-0 libglib2.0-0t64 libpixman-1-0 libpng16-16t64 \
           zlib1g libasound2t64 libpulse0 libsndio7.0
