@@ -81,7 +81,8 @@ as arrivals baselines. CI never updates baselines; retries are disabled.
 ## CI and artifacts
 
 PR/main CI uses one Ubuntu runner per target, three workers and `--fully-parallel`.
-Local default is one worker/file-level scheduling. Both target jobs finish even on
+Local runs use half the CPU cores, also scheduled per test; use `--workers=1` for
+serial runs. Both target jobs finish even on
 failure; the final `e2e` gate requires both successes and both reports. Report merging
 alone can exit zero for failed tests. Release CI tests the **same frozen PBW** on both
 targets without rebuilding and checks provenance/hash before/after; see [releases](releases.md).
