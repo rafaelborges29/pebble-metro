@@ -80,7 +80,7 @@ as arrivals baselines. CI never updates baselines; retries are disabled.
 
 ## CI and artifacts
 
-PR/main CI uses one Ubuntu runner per target, three workers and `--fully-parallel`.
+PR/main CI uses one Ubuntu runner per target, five workers and `--fully-parallel`.
 Local runs use half the CPU cores, also scheduled per test; use `--workers=1` for
 serial runs. Both target jobs finish even on
 failure; the final `e2e` gate requires both successes and both reports. Report merging
@@ -100,7 +100,7 @@ The three-worker default is based on [PR #26's measurements](https://github.com/
 not a latency guarantee. To benchmark the current revision without publishing:
 
 ```sh
-gh workflow run e2e.yml --ref <branch> -f workers=3 -f repeat=2 -f fully_parallel=true
+gh workflow run e2e.yml --ref <branch> -f workers=5 -f repeat=2 -f fully_parallel=true
 ```
 
 `e2e-metrics/` records runner resources, `vmstat`, GNU time and the PBW hash;
