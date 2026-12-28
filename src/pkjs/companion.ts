@@ -104,8 +104,9 @@ export function createCompanion(options: CompanionOptions) {
       if (!failed) {
         try {
           var parsed = parseNetwork(stationData, lineData);
+          // An unchanged reload must not reject a settings page opened before it.
+          if (JSON.stringify(parsed) !== JSON.stringify(network)) catalogId = (catalogId + 1) >>> 0 || 1;
           network = parsed;
-          catalogId = (catalogId + 1) >>> 0 || 1;
           cached = false;
           if (options.storage) { try { options.storage.setItem(CACHE_KEY, JSON.stringify(parsed)); } catch (_) {} }
         } catch (error) { failed = true; console.log("UnderLX metadata: " + (object(error) ? error.message : undefined)); }
