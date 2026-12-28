@@ -4,7 +4,6 @@
 #include "ui_tables.h"
 
 const char *localization_get(UiKey key) {
-  if ((unsigned)key >= UI_KEY_COUNT) return "";
   // Re-read instead of caching: Pebble can change locale while the app is open.
   const char *locale = i18n_get_system_locale();
   for (size_t i = 0; locale && i < ARRAY_LENGTH(s_ui_locales); i++)
@@ -22,7 +21,6 @@ const char *localization_diagnostic(const char *diagnostic) {
     { "Unsubscribe failed", UI_ERROR_UNSUBSCRIBE_FAILED },
     { "Station metadata unavailable", UI_ERROR_STATION_METADATA },
   };
-  if (!diagnostic) return "";
   for (size_t i = 0; i < ARRAY_LENGTH(errors); i++)
     if (!strcmp(diagnostic, errors[i].diagnostic)) return localization_get(errors[i].key);
   return diagnostic;
