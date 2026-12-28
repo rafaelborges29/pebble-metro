@@ -133,13 +133,7 @@ decision; automation does not delete releases, downgrade data or install on watc
 
 ## Development checks
 
-```sh
-python3 tools/release.py check
-python3 -m unittest discover -s tools -p test_release.py
-npm run typecheck
-npm run check
-npx playwright test --update-snapshots=none
-```
+Run the [contributor checks](../CONTRIBUTING.md#setup-and-checks).
 
 The package/lockfile's three root version fields must agree. `wscript` narrowly
 supports `-snapshot` for SDK 4.33.1; native headers stay numeric and release validation

@@ -47,16 +47,6 @@ The loader uses four frames on the existing one-second tick, pauses without focu
 and stops after 15 seconds per attempt/target or explicit failure. Navigation stays
 available. Static menus redraw on changes/minute ticks, not every second.
 
-Reviewed numeric-layout captures use artificial estimates, not live observations:
-
-| Target | Before | Current |
-| --- | --- | --- |
-| Time 2 | ![Before](assets/issue-5/emery-before.png) | ![Current](../assets/appstore/emery_seconds.png) |
-| Round 2 | ![Before](assets/issue-5/gabbro-before.png) | ![Current](../assets/appstore/gabbro_seconds.png) |
-
-Contains information from [UnderLX](https://underlx.com/), made available under
-[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
-
 ### Touch input
 
 One SDK tap recognizer and one swipe recognizer are owned by the window on
@@ -196,8 +186,7 @@ data makes it eligible without extending validity. Invalidations remove durable 
 immediately, retaining pending failures and retrying once per second/forced flush.
 Storage errors remain visible; SAVED only becomes LIVE on fresh valid source data.
 
-The separate 0.1/Alloy store is left untouched; that upgrade requires re-adding
-favourites. Native bank migration does not. See [hardware limits](e2e.md#locale-and-hardware-limits).
+See [hardware limits](e2e.md#locale-and-hardware-limits).
 
 ## UI language
 
