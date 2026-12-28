@@ -24,6 +24,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR replaces its running checks. Other events get a unique group,
+# so main and dispatched benchmark/snapshot runs are never cancelled.
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: Watch (${{ matrix.platform }})
