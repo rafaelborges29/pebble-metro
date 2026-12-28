@@ -112,10 +112,6 @@ jobs:
         with:
           platform: ${{ matrix.platform }}
           artifact-prefix: release-test-diagnostics
-      - name: Check the tested bytes against frozen provenance again
-        run: |
-          test -s dist/provenance.json
-          python3 tools/release.py package "$RELEASE_TAG"
 
   reports:
     needs: [resolve, test]
@@ -130,11 +126,6 @@ jobs:
       - uses: ./.github/actions/merge-e2e
         with:
           artifact-prefix: release-test-diagnostics
-      - name: Require both watch jobs to pass
-        if: always()
-        env:
-          TEST_RESULT: ${{ needs.test.result }}
-        run: test "$TEST_RESULT" = success
 
   publish:
     needs: [resolve, verify, test, reports]
