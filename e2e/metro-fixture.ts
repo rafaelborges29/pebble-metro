@@ -283,7 +283,7 @@ export const test = base.extend<{ metro: Metro; largeNetwork: boolean; watchLoca
             const payload = { DATA: raw };
             const command: WatchCommand = JSON.parse(raw);
             commands.push(command);
-            if (!['hello', 'ack', 'watch', 'catalog', 'refresh', 'settings-state'].includes(command.type))
+            if (!['hello', 'ack', 'watch', 'catalog', 'settings-state'].includes(command.type))
               errors.push(`Unexpected watch command: ${command.type}`);
             if (command.type === 'ack') receipts.add(`${key(command)}/${command.part}`);
             if (settingsPaused && command.type === 'settings-state') return;

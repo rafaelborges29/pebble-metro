@@ -18,7 +18,6 @@ export function createJsonRequester(options: { XMLHttpRequest: typeof XMLHttpReq
     timeout = options.timers.setTimeout(function () { fail("UnderLX timed out"); }, 15000);
     try {
       xhr.open("GET", API + "/" + path, true);
-      xhr.timeout = 15000;
       xhr.onreadystatechange = function () {
         if (finished || xhr.readyState !== 2) return;
         var length = Number(xhr.getResponseHeader("Content-Length"));
@@ -26,7 +25,6 @@ export function createJsonRequester(options: { XMLHttpRequest: typeof XMLHttpReq
       };
       xhr.onprogress = function (event) { if (event.loaded > 1024 * 1024) fail("UnderLX response too large"); };
       xhr.onerror = function () { finish(new Error("UnderLX network error")); };
-      xhr.ontimeout = function () { fail("UnderLX timed out"); };
       xhr.onload = function () {
         if (finished) return;
         try {

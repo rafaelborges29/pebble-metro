@@ -14,7 +14,6 @@ const char *localization_get(UiKey key) {
 
 const char *localization_diagnostic(const char *diagnostic) {
   static const struct { const char *diagnostic; UiKey key; } errors[] = {
-    { "Feed unavailable", UI_ERROR_FEED_UNAVAILABLE },
     { "Subscription failed", UI_ERROR_SUBSCRIPTION_FAILED },
     { "Feed disconnected", UI_ERROR_FEED_DISCONNECTED },
     { "MQTT connection failed", UI_ERROR_MQTT_CONNECTION },

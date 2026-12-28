@@ -1,4 +1,4 @@
-import { parseNetwork, parseFavorites, object } from "../common/metro.js";
+import { parseNetwork, favoriteStation, object } from "../common/metro.js";
 import { createTransport } from "./transport.js";
 import { openFeed } from "./feed.js";
 import { createSettings } from "./settings.js";
@@ -64,8 +64,8 @@ export function createCompanion(options: CompanionOptions) {
     });
   }
   function selection() {
-    var valid = network && parseFavorites(JSON.stringify([favorite]), network)[0];
-    stations = valid ? [valid.station] : [];
+    var station = network && favoriteStation(favorite, network);
+    stations = station ? [station] : [];
     transport.setStations(stations);
     if (feed) feed.setStations(stations);
   }
@@ -172,9 +172,6 @@ export function createCompanion(options: CompanionOptions) {
     } else if (command.type === "watch") {
       favorite = command.favorite || null;
       selection();
-    } else if (command.type === "refresh") {
-      loadMetadata();
-      if (feed) feed.refresh();
     } else if (command.type === "catalog") {
       catalog();
       loadMetadata();

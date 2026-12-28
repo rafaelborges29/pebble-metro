@@ -53,7 +53,6 @@
   "error.cache": "Erro de cache",
   "error.phone_disconnected": "Telemóvel desligado",
   "error.phone_messaging": "Ligação indisponível",
-  "error.feed_unavailable": "Fonte indisponível",
   "error.subscription_failed": "Falha ao pedir dados",
   "error.feed_disconnected": "Fonte desligada",
   "error.mqtt_connection": "Falha de ligação à fonte",
