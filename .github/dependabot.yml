@@ -4,6 +4,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Every PR runs both watch suites, and merging one makes the others rebase.
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Keep the types on the pinned Node major (see setup-pebble).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
