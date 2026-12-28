@@ -1,9 +1,9 @@
 name: Emulator E2E
 
+# main only accepts PRs whose up-to-date merge already passed e2e, so a push run
+# would retest the same tree. Use workflow_dispatch to test main directly.
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       workers:

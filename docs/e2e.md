@@ -86,6 +86,11 @@ failure; the final `e2e` gate requires both successes and both reports. Report m
 alone can exit zero for failed tests. Release CI tests the **same frozen PBW** on both
 targets without rebuilding and checks provenance/hash before/after; see [releases](releases.md).
 
+Merging does not run the suite again: the main ruleset requires a PR whose `e2e` check
+passed on an up-to-date branch, so the merged tree is the tested tree. If that rule is
+relaxed, restore the `push` trigger. To test main itself, run
+`gh workflow run e2e.yml --ref main`.
+
 Seven-day diagnostics include logs, frames, traces, heap/timing samples and matching
 source/fixtures/licences. They are public: use fixture data only, never credentials,
 phone storage or personal/device logs. Expiring artifacts do not replace versioned
