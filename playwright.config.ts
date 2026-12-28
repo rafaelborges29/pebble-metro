@@ -6,7 +6,7 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 15_000 },
   // Per-target CI worker benchmarks are recorded in docs/e2e.md.
-  workers: process.env.CI ? 3 : '50%',
+  workers: process.env.CI ? 5 : '50%',
   // CI selects this with --fully-parallel (see the test-emulator action).
   fullyParallel: !process.env.CI,
   retries: 0,
