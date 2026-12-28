@@ -7,9 +7,8 @@ function topic(station: string) { return "json/vehicleeta/pt-ml/" + station + "/
 
 // Paho owns MQTT framing/keepalive only; this layer owns bounded reconnects.
 export function openFeed(options: { timers: Timers; now(): number; createClient(url: string): MqttClient; onEvent(event: FeedEvent): void }) {
-  var timers = options.timers, client: MqttClient | null = null, connected = false, closed = false;
+  var timers = options.timers, emit = options.onEvent, client: MqttClient | null = null, connected = false;
   var stations: string[] = [], retry: Timer | null = null, delay = 1000;
-  function emit(event: FeedEvent) { if (!closed) options.onEvent(event); }
   function discardClient() {
     var old = client;
     client = null;
@@ -20,7 +19,7 @@ export function openFeed(options: { timers: Timers; now(): number; createClient(
     try { old.disconnect(); } catch (_) {}
   }
   function lost(error: string) {
-    if (closed || retry) return;
+    if (retry) return;
     discardClient();
     emit({ type: "connection", status: "disconnected", error: error || "Feed unavailable" });
     stations.forEach(function (station) { emit({ type: "arrivals", station: station, predictions: [], at: options.now() }); });
@@ -37,7 +36,7 @@ export function openFeed(options: { timers: Timers; now(): number; createClient(
     });
   }
   function connect() {
-    if (closed || client) return;
+    if (client) return;
     emit({ type: "connection", status: "connecting" });
     var current: MqttClient;
     try {
@@ -61,7 +60,7 @@ export function openFeed(options: { timers: Timers; now(): number; createClient(
       current.connect({ userName: "ws", useSSL: true, mqttVersion: 4, cleanSession: true,
         reconnect: false, timeout: 15, keepAliveInterval: 30,
         onSuccess: function () {
-          if (client !== current || closed) return;
+          if (client !== current) return;
           connected = true;
           delay = 1000;
           subscribe(stations);
@@ -87,16 +86,10 @@ export function openFeed(options: { timers: Timers; now(): number; createClient(
       if (connected) subscribe(next.filter(function (s) { return previous.indexOf(s) === -1; }));
     },
     refresh: function () {
-      if (closed || client) return; // Never duplicate a connected/connecting client.
+      if (client) return; // Never duplicate a connected/connecting client.
       if (retry) timers.clearTimeout(retry);
       retry = null;
       connect();
-    },
-    close: function () {
-      closed = true;
-      if (retry) timers.clearTimeout(retry);
-      retry = null;
-      discardClient();
     }
   };
 }

@@ -42,6 +42,5 @@ export function createJsonRequester(options: { XMLHttpRequest: typeof XMLHttpReq
       };
       xhr.send();
     } catch (error) { finish(error); }
-    return function () { finished = true; options.timers.clearTimeout(timeout); try { xhr.abort(); } catch (_) {} };
   };
 }
