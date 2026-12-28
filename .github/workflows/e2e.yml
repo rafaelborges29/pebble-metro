@@ -1,16 +1,16 @@
 name: Emulator E2E
 
+# main only accepts PRs whose up-to-date merge already passed e2e, so a push run
+# would retest the same tree. Use workflow_dispatch to test main directly.
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       workers:
-        description: Workers per watch runner (benchmark 2/3/4)
+        description: Workers per watch runner (benchmark 3/4/5)
         type: choice
-        options: ['2', '3', '4']
-        default: '3'
+        options: ['3', '4', '5']
+        default: '5'
       repeat:
         description: Complete suite repetitions (retries remain disabled)
         type: choice
@@ -23,6 +23,12 @@ on:
 
 permissions:
   contents: read
+
+# A new push to a PR replaces its running checks. Other events get a unique group,
+# so main and dispatched benchmark/snapshot runs are never cancelled.
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   test:
