@@ -80,12 +80,17 @@ as arrivals baselines. CI never updates baselines; retries are disabled.
 
 ## CI and artifacts
 
-PR/main CI uses one Ubuntu runner per target, five workers and `--fully-parallel`.
+PR CI uses one Ubuntu runner per target, five workers and `--fully-parallel`.
 Local runs use half the CPU cores, also scheduled per test; use `--workers=1` for
 serial runs. Both target jobs finish even on
 failure; the final `e2e` gate requires both successes and both reports. Report merging
 alone can exit zero for failed tests. Release CI tests the **same frozen PBW** on both
 targets without rebuilding and checks provenance/hash before/after; see [releases](releases.md).
+
+Merging does not run the suite again: the main ruleset requires a PR whose `e2e` check
+passed on an up-to-date branch, so the merged tree is the tested tree. If that rule is
+relaxed, restore the `push` trigger. To test main itself, run
+`gh workflow run e2e.yml --ref main`.
 
 Seven-day diagnostics include logs, frames, traces, heap/timing samples and matching
 source/fixtures/licences. They are public: use fixture data only, never credentials,
@@ -96,7 +101,7 @@ Fork PRs can read base-branch caches: never cache credentials/confidential data.
 
 ### Hosted performance
 
-The three-worker default is based on [PR #26's measurements](https://github.com/rafaelborges29/pebble-metro/pull/26),
+The five-worker default is based on [PR #51's measurements](https://github.com/rafaelborges29/pebble-metro/pull/51),
 not a latency guarantee. To benchmark the current revision without publishing:
 
 ```sh
