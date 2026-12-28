@@ -1,16 +1,14 @@
 """Update only the existing Rebble listing, preserving the verified PBW bytes."""
+from functools import partial
 import hashlib
-import json
 import os
 from pathlib import Path
 import re
-import urllib.error
 import urllib.parse
-import urllib.request
 import uuid
 
-from pebble_store import NoRedirect, store_version
-from release_package import APP_UUID, MAX_PBW_BYTES, TARGETS, require, sha256, version_parts
+from pebble_store import NoRedirect, request as store_request, store_version
+from release_package import APP_UUID, MAX_PBW_BYTES, TARGETS, require, sha256
 
 API = "https://appstore-api.rebble.io"
 APP_ID = "6af0e5dfb99ed90009374190"
@@ -19,26 +17,8 @@ DEVELOPER_ID = "690b8ba63399bf0009b60ce2"
 CLIENT_ID = "MCNV2xmEjwUGj7wJYNA2SaO8"
 
 
-def request(url, token=None, data=None, content_type=None, binary=False, limit=8_000_000):
-    require(not binary or (not token and data is None), "Asset downloads must be unauthenticated GETs")
-    headers = {"Accept": "application/json", "Cache-Control": "no-cache"}
-    if token:
-        headers["Authorization"] = "Bearer " + token
-    if content_type:
-        headers["Content-Type"] = content_type
-    req = urllib.request.Request(url, headers=headers, data=data)
-    try:
-        # Reject redirects, including on credential exchanges and authenticated GETs.
-        with urllib.request.build_opener(NoRedirect).open(req, timeout=120) as response:
-            payload = response.read(limit + 1)
-    except urllib.error.HTTPError as error:
-        code = error.code
-        error.close()
-        raise RuntimeError(f"Rebble request failed (HTTP {code}); check credentials/listing before retrying") from None
-    except (urllib.error.URLError, TimeoutError):
-        raise RuntimeError("Rebble request failed or timed out; inspect the listing before retrying") from None
-    require(len(payload) <= limit, "Oversized Rebble response")
-    return payload if binary else json.loads(payload)
+# Reject every redirect, including on public PBW downloads.
+request = partial(store_request, service="Rebble", asset_redirect=NoRedirect)
 
 
 def valid_token(token):
@@ -113,7 +93,6 @@ class RebbleStore:
                 "sha256": actual, "pbw_url": url}
 
     def preflight(self, path, version):
-        version_parts(version)
         require(0 < Path(path).stat().st_size <= MAX_PBW_BYTES, "PBW exceeds the release size limit or is empty")
         app = self.context()
         desired = store_version(version)
