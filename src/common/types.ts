@@ -2,7 +2,6 @@
 export interface Station { id: string; name: string; lines: string[] }
 export interface Line { id: string; name: string; color: string; stations: string[] }
 export interface Network { stations: Station[]; lines: Line[] }
-export interface Favorite { station: string; line: string; direction: string }
 export type FavoriteTriple = [station: string, line: string, direction: string];
 export type FavoriteSlot = FavoriteTriple | null;
 export interface LocaleRegistry { fallback: string; locales: Record<string, string> }

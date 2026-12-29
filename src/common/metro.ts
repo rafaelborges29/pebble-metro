@@ -1,11 +1,11 @@
 // Phone-side validation of UnderLX source data.
-import type { Network, Station, Line, Favorite, FavoriteTriple, FavoriteSlot, Prediction } from './types.js';
+import type { Network, Station, Line, FavoriteTriple, FavoriteSlot, Prediction } from './types.js';
 export var API = "https://api.underlx.com/v1";
 
 export function object(v: unknown): v is Record<string, unknown> { return v !== null && typeof v === "object" && !Array.isArray(v); }
 function number(v: unknown): v is number { return typeof v === "number" && isFinite(v) && v >= 0; }
 function text(v: unknown, max: number): v is string { return typeof v === "string" && v.length > 0 && v.length <= max; }
-function id(v: unknown): v is string { return text(v, 48) && /^[a-zA-Z0-9_-]+$/.test(v); }
+export function id(v: unknown): v is string { return text(v, 48) && /^[a-zA-Z0-9_-]+$/.test(v); }
 function unique<T>(items: T[]) { return items.every(function (v, i) { return items.indexOf(v) === i; }); }
 function bytes(value: unknown) { return encodeURIComponent(JSON.stringify(value)).replace(/%[A-F\d]{2}/gi, 'x').length; }
 
@@ -54,22 +54,9 @@ function directions(network: Network, station: string, line: string) {
   if (!route || route.stations.indexOf(station) === -1) return [];
   return [route.stations[0]!, route.stations[route.stations.length - 1]!].filter(function (s) { return s !== station; });
 }
-function favoriteKey(f: Favorite) { return f.station + "/" + f.line + "/" + f.direction; }
-export function parseFavorites(raw: string | null, network: Network): Favorite[] {
-  try {
-    if (raw !== null && (typeof raw !== "string" || raw.length > 10000)) return [];
-    var items: unknown = JSON.parse(raw || "[]"), result: Favorite[] = [], seen: string[] = [];
-    if (!Array.isArray(items)) return [];
-    items.slice(0, 100).forEach(function (f: unknown) {
-      if (!object(f) || !id(f.station) || !id(f.line) || !id(f.direction) || directions(network, f.station, f.line).indexOf(f.direction) === -1) return;
-      var favorite: Favorite = { station: f.station, line: f.line, direction: f.direction };
-      var key = favoriteKey(favorite);
-      if (seen.indexOf(key) === -1 && result.length < 20) {
-        result.push(favorite); seen.push(key);
-      }
-    });
-    return result;
-  } catch (_) { return []; }
+// The station to subscribe to, or undefined when the watch's route is not served.
+export function favoriteStation(f: unknown, network: Network): string | undefined {
+  if (object(f) && id(f.station) && id(f.line) && id(f.direction) && directions(network, f.station, f.line).indexOf(f.direction) !== -1) return f.station;
 }
 // Strict replacement validation: never filter or truncate a user's whole-list save.
 export function validateFavorites(items: unknown, network: Network, baseline: FavoriteSlot[]): FavoriteTriple[] {
@@ -100,8 +87,7 @@ function expiresAt(item: Record<string, unknown>, received: number) {
       received - item.made * 1000 >= 120000 || item.made * 1000 - received > 30000) return;
   return Math.min(received + Math.min(item.validFor, 120) * 1000, item.made * 1000 + 120000);
 }
-export function parsePredictions(data: unknown, received?: number): Prediction[] {
-  if (received === undefined) received = Date.now();
+export function parsePredictions(data: unknown, received: number): Prediction[] {
   if (!number(received) || !Array.isArray(data) || data.length > 64) throw new Error("Invalid arrival message");
   var result: Prediction[] = [];
   data.forEach(function (item: unknown) {
