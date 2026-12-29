@@ -38,6 +38,7 @@ export interface Metro {
   queueStation(routes: RoutePredictions[]): Promise<() => Promise<void>>;
   deferNextArrival(): { wait(): Promise<void>; release(): void };
   removeLine(id: string): Promise<void>;
+  reloadCatalogue(): void;
   setAutoArrivals(enabled: boolean): void;
   setInternetAllowed(allowed: boolean): void;
   openSettings(): Promise<Page>;
@@ -409,16 +410,19 @@ export const test = base.extend<{ metro: Metro; largeNetwork: boolean; watchLoca
                 release,
               };
             },
+            reloadCatalogue() {
+              const session = commands.filter(command => command.type === 'hello').at(-1)?.session;
+              if (!session) throw new Error('No watch session');
+              // Trigger real companion metadata refresh while the native picker stays open.
+              dispatch({ DATA: JSON.stringify({ v: 1, session, type: 'catalog' }) });
+            },
             async removeLine(id) {
               const index = routes.findIndex(line => line.id === id);
               if (index <= 0) throw new Error('Only a secondary fixture line can be removed');
               routes.splice(index, 1);
               for (const station of catalogue) station.lines = station.lines.filter(line => line !== id);
               const previous = new Set(sent.keys());
-              const session = commands.filter(command => command.type === 'hello').at(-1)?.session;
-              if (!session) throw new Error('No watch session');
-              // Trigger real companion metadata refresh while the native picker stays open.
-              dispatch({ DATA: JSON.stringify({ v: 1, session, type: 'catalog' }) });
+              metro.reloadCatalogue();
               await delivered('catalog', previous, message => message.lines?.length === routes.length);
             },
             async relaunch(elapsedSeconds = 0, from = 'arrivals') {
