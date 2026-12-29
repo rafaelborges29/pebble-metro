@@ -50,7 +50,7 @@ available. Static menus redraw on changes/minute ticks, not every second.
 ### Touch input
 
 One SDK tap recognizer and one swipe recognizer are owned by the window on
-`PBL_TOUCH` targets with firmware 4.33.2+. Older firmware/allocation failure keeps
+firmware 4.33.2+. Older firmware/allocation failure keeps
 buttons; the version guard avoids the older recognizer-enabling crash. SDK button
 emulation is disabled to avoid duplicate actions; every physical binding remains.
 

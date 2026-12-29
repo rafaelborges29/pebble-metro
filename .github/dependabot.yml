@@ -13,6 +13,7 @@ updates:
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
-    directory: /
+    # "/" covers only the workflows, not the composite actions they call.
+    directories: [/, '/.github/actions/*']
     schedule:
       interval: weekly
