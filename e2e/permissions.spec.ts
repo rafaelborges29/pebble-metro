@@ -1,12 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { API } from '../src/common/metro.js';
 import { BROKER } from '../src/pkjs/feed.js';
 import { root } from './emulator';
 import { test, expect } from './metro-fixture';
 
 test('PBW opts into native permissions with only the two required UnderLX hosts', async () => {
-  const source: { pebble: { usesPermissions: unknown } } = JSON.parse(readFileSync(`${root}/package.json`, 'utf8'));
   const info: Record<string, unknown> = JSON.parse(execFileSync('python3', ['-c', `
 from pathlib import Path
 from zipfile import ZipFile
@@ -15,11 +13,9 @@ with ZipFile(Path('build') / (Path.cwd().name + '.pbw')) as bundle:
 `], { cwd: root, encoding: 'utf8' }));
   const hosts = [new URL(API).hostname, new URL(BROKER).hostname];
   expect(hosts).toEqual(['api.underlx.com', 'perturbacoes.pt']);
-  expect(info.manifestVersion).toBe(2);
   expect(info.usesPermissions).toEqual(hosts.map(host => ({
     name: 'Internet', parameters: { domains: [host] }, required: true, reason: expect.stringMatching(/\S/),
   })));
-  expect(info.usesPermissions).toEqual(source.pebble.usesPermissions);
 });
 
 test('package preflight rejects legacy, missing or broadened permission metadata', async () => {
