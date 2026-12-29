@@ -53,7 +53,6 @@
   "error.cache": "Cache unavailable",
   "error.phone_disconnected": "Phone disconnected",
   "error.phone_messaging": "Phone messaging unavailable",
-  "error.feed_unavailable": "Feed unavailable",
   "error.subscription_failed": "Subscription failed",
   "error.feed_disconnected": "Feed disconnected",
   "error.mqtt_connection": "MQTT connection failed",
