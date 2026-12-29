@@ -101,7 +101,6 @@ def prepare(kind):
             "Preparation needs a clean checkout of main")
     version = release_version(metadata(), kind)
     next_snapshot(version)  # Check numeric capacity before making any remote changes.
-    require(version_parts(version) > (0, 2), "0.2.0 is already distributed; no automatic backfill")
     tag, branch = "v" + version, "release/" + version
     for release in releases():
         if not release["tag_name"].startswith("v"):

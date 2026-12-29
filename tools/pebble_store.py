@@ -27,7 +27,8 @@ class PublicAssetRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def request(url, token=None, data=None, content_type=None, binary=False, limit=8_000_000):
+def request(url, token=None, data=None, content_type=None, binary=False, limit=8_000_000,
+            service="Pebble", asset_redirect=PublicAssetRedirect):
     require(not binary or (not token and data is None), "Asset downloads must be unauthenticated GETs")
     headers = {"Accept": "application/json", "Cache-Control": "no-cache"}
     if token:
@@ -36,16 +37,16 @@ def request(url, token=None, data=None, content_type=None, binary=False, limit=8
         headers["Content-Type"] = content_type
     req = urllib.request.Request(url, headers=headers, data=data)
     try:
-        handler = PublicAssetRedirect if binary else NoRedirect
+        handler = asset_redirect if binary else NoRedirect
         with urllib.request.build_opener(handler).open(req, timeout=120) as response:
             payload = response.read(limit + 1)
     except urllib.error.HTTPError as error:
         # Server error bodies and token-refresh URLs must not leak credentials.
         error.close()
-        raise RuntimeError(f"Pebble request failed (HTTP {error.code}); no automatic upload retry") from None
+        raise RuntimeError(f"{service} request failed (HTTP {error.code}); check credentials/listing before retrying") from None
     except (urllib.error.URLError, TimeoutError):
-        raise RuntimeError("Pebble request failed or timed out; check the existing release before retrying") from None
-    require(len(payload) <= limit, "Oversized Pebble response")
+        raise RuntimeError(f"{service} request failed or timed out; inspect the listing before retrying") from None
+    require(len(payload) <= limit, f"Oversized {service} response")
     return payload if binary else json.loads(payload)
 
 

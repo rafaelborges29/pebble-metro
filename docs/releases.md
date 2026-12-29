@@ -67,8 +67,10 @@ and [Publish release](../.github/workflows/publish-release.yml).
    atomically pushes it with an annotated tag, creates a draft and dispatches Publish.
    Tag validation accepts trusted main ancestry and rejects other branch changes.
 2. Build once with the [pinned CI toolchain](../.github/actions/setup-pebble/action.yml).
-   Both emulator targets test the **same immutable candidate**, no rebuild or snapshot
-   updates, validating provenance/hash before and after. Both jobs/report gate must pass.
+   Both emulator targets test the **same immutable candidate** without rebuilding or
+   updating snapshots. Each job verifies provenance and the package hash before
+   testing, then rechecks the hash afterward. Both tests and the report job must
+   pass. The publish job verifies the original artifact again before uploading.
 3. Preflight checks ZIP/size (4.4 MB ceiling), production UUID/name, numeric versions,
    both native headers/manifests/resources, phone bundle, complete licences and exact
    version-2 permission declarations. Dev/snapshot release packages are rejected.

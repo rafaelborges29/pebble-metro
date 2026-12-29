@@ -85,7 +85,8 @@ Local runs use half the CPU cores, also scheduled per test; use `--workers=1` fo
 serial runs. Both target jobs finish even on
 failure; the final `e2e` gate requires both successes and both reports. Report merging
 alone can exit zero for failed tests. Release CI tests the **same frozen PBW** on both
-targets without rebuilding and checks provenance/hash before/after; see [releases](releases.md).
+targets without rebuilding. Each job checks provenance and the package hash before
+testing, then rechecks the hash afterward. See [releases](releases.md).
 
 Merging does not run the suite again: the main ruleset requires a PR whose `e2e` check
 passed on an up-to-date branch, so the merged tree is the tested tree. If that rule is
