@@ -14,8 +14,6 @@
   "arrival.seconds": "sec",
   "stage.phone": "Connecting to phone",
   "stage.stations": "Loading stations",
-  "stage.feed": "Connecting to feed",
-  "stage.arrivals": "Waiting for arrivals",
   "status.live": "LIVE",
   "status.saved": "SAVED",
   "status.unavailable": "UNAVAILABLE",

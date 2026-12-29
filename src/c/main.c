@@ -85,17 +85,11 @@ static uint8_t s_next_part, s_total_parts;
 static void draw(void);
 static void send_next(void);
 static void begin_session(void);
-static void persist_cache(bool force);
 static void notice(UiKey key);
 
-#ifdef PBL_TOUCH
 static bool s_touch_ready, s_touch_armed;
 static int8_t s_touch_row;
 static void touch_cancel(void) { s_touch_armed = false; }
-static void touch_set_active(bool active);
-#else
-static void touch_cancel(void) {}
-#endif
 
 // UI only: never translate source labels, protocol values or persisted records.
 static const char *error_text(void) {
@@ -774,7 +768,6 @@ static GRect content_rect(int width) {
 static GRect menu_row_rect(int row, int width) {
   return GRect(0, PBL_IF_ROUND_ELSE(86, 61) + row * 34, width, 34);
 }
-#ifdef PBL_TOUCH
 static bool touch_in_content(GPoint point) {
   GRect bounds = layer_get_bounds(s_layer), content = content_rect(bounds.size.w);
   if (!grect_contains_point(&bounds, &point) || !grect_contains_point(&content, &point)) return false;
@@ -865,7 +858,6 @@ static void touch_load(Window *window) {
 }
 static void touch_appear(Window *window) { (void)window; touch_set_active(s_focused); }
 static void touch_disappear(Window *window) { (void)window; touch_set_active(false); }
-#endif
 static void rect(GContext *ctx, GColor color, int x, int y, int width, int height) {
   graphics_context_set_fill_color(ctx, color); graphics_fill_rect(ctx, GRect(x, y, width, height), 0, GCornerNone);
 }
@@ -898,11 +890,6 @@ static void arrival_label(const Prediction *p, uint32_t now, char *value, size_t
   else if (p->units == 'm') snprintf(value, size, "~%d", (int)ceil(seconds / 60));
   else if (seconds < 60) { snprintf(value, size, "%d", (int)ceil(seconds)); copy_label(unit, unit_size, localization_get(UI_ARRIVAL_SECONDS)); }
   else { int rounded = ceil(seconds); snprintf(value, size, "%d:%02d", rounded / 60, rounded % 60); }
-}
-static UiKey stage(void) {
-  if (!s_ready) return UI_STAGE_PHONE;
-  if (!s_station_count) return UI_STAGE_STATIONS;
-  return s_source == SOURCE_CONNECTING ? UI_STAGE_FEED : UI_STAGE_ARRIVALS;
 }
 static UiKey status(uint32_t now) {
   const Arrival *arrival = &s_arrivals[s_selected];
@@ -997,7 +984,7 @@ static void update_layer(Layer *layer, GContext *ctx) {
     text(ctx, localization_get(UI_EMPTY_TITLE), FONT_KEY_GOTHIC_24_BOLD, margin, title_y, content_width, 31, GColorBlack);
     if (!s_station_count && !(s_error_key || s_error[0]) && now - s_attempt < 15) {
       train(ctx, round ? 44 : 10, round ? 112 : 85, now);
-      text(ctx, localization_get(stage()), FONT_KEY_GOTHIC_14, round ? 80 : 46, round ? 108 : 81, round ? 158 : 146, 30, GColorBlack);
+      text(ctx, localization_get(s_ready ? UI_STAGE_STATIONS : UI_STAGE_PHONE), FONT_KEY_GOTHIC_14, round ? 80 : 46, round ? 108 : 81, round ? 158 : 146, 30, GColorBlack);
     } else text(ctx, s_station_count ? localization_get(UI_EMPTY_DESCRIPTION) : (s_error_key || s_error[0]) ? error_text() : localization_get(UI_EMPTY_RETRY),
       FONT_KEY_GOTHIC_18, round ? 32 : 10, round ? 90 : 65, round ? 196 : 182, round ? 124 : 125, GColorBlack);
     copy_label(footer, sizeof(footer), localization_get(UI_FOOTER_ADD_RETRY));
@@ -1049,9 +1036,7 @@ static void connection_changed(bool connected) {
 }
 static void focus_changed(bool focused) {
   s_focused = focused;
-#ifdef PBL_TOUCH
   touch_set_active(focused && window_stack_get_top_window() == s_window);
-#endif
   if (!focused) persist_cache(true);
   draw();
 }
@@ -1065,9 +1050,7 @@ static void init(void) {
   s_window = window_create();
   if (!s_window) return;
   window_set_background_color(s_window, GColorWhite); window_set_click_config_provider(s_window, click_config);
-#ifdef PBL_TOUCH
   window_set_window_handlers(s_window, (WindowHandlers){ .load = touch_load, .appear = touch_appear, .disappear = touch_disappear });
-#endif
   s_layer = layer_create(layer_get_bounds(window_get_root_layer(s_window)));
   if (!s_layer) return;
   layer_set_update_proc(s_layer, update_layer); layer_add_child(window_get_root_layer(s_window), s_layer);
@@ -1078,13 +1061,11 @@ static void init(void) {
   window_stack_push(s_window, true); begin_session();
 }
 static void deinit(void) {
-#ifdef PBL_TOUCH
   if (s_touch_ready) {
     touch_set_active(false);
     app_touch_navigation_enable(false);
     s_touch_ready = false;
   }
-#endif
   persist_cache(true); tick_timer_service_unsubscribe(); connection_service_unsubscribe(); app_focus_service_unsubscribe(); app_message_deregister_callbacks();
   if (s_layer) layer_destroy(s_layer);
   if (s_window) window_destroy(s_window);

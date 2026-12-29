@@ -14,8 +14,6 @@
   "arrival.seconds": "seg",
   "stage.phone": "A ligar ao telemóvel",
   "stage.stations": "A carregar estações",
-  "stage.feed": "A ligar à fonte",
-  "stage.arrivals": "A aguardar previsões",
   "status.live": "ATUAL",
   "status.saved": "GUARDADO",
   "status.unavailable": "INDISPONÍVEL",
