@@ -30,7 +30,8 @@ class PublicAssetRedirect(urllib.request.HTTPRedirectHandler):
 def request(url, token=None, data=None, content_type=None, binary=False, limit=8_000_000,
             service="Pebble", asset_redirect=PublicAssetRedirect):
     require(not binary or (not token and data is None), "Asset downloads must be unauthenticated GETs")
-    headers = {"Accept": "application/json", "Cache-Control": "no-cache"}
+    # Pebble's Cloudflare rules reject urllib's default client name (error 1010).
+    headers = {"Accept": "application/json", "Cache-Control": "no-cache", "User-Agent": "release-publisher/1.0"}
     if token:
         headers["Authorization"] = "Bearer " + token
     if content_type:
