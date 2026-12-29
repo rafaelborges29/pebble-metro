@@ -58,7 +58,7 @@ static History s_history[8];
 static uint8_t s_history_count;
 static View s_view;
 static Source s_source = SOURCE_CONNECTING;
-static bool s_ready, s_focused = true, s_storage_error, s_cache_error, s_dirty, s_announced;
+static bool s_ready, s_focused = true, s_storage_error, s_cache_error, s_dirty, s_announced, s_messaging_failed;
 static bool s_need_hello, s_need_watch, s_need_catalog, s_outbox_busy;
 static uint32_t s_last_now, s_attempt, s_last_sync, s_last_write, s_last_hello, s_switches;
 static int64_t s_hello_at, s_offset;
@@ -619,7 +619,7 @@ static void outbox_failed(DictionaryIterator *iterator, AppMessageResult reason,
 static void begin_session(void) {
   snprintf(s_session, sizeof(s_session), "%lx-%lx-%lx", (unsigned long)now_seconds(), (unsigned long)rand(), (unsigned long)++s_session_counter);
   s_ready = false; s_generation_known = false; s_source = SOURCE_CONNECTING; s_need_hello = true; s_need_watch = false; s_need_catalog = false;
-  s_ack_pending = false; s_next_part = 0; s_last_id = 0; s_error[0] = 0; s_error_key = UI_NONE; s_attempt = now_seconds();
+  s_ack_pending = false; s_next_part = 0; s_last_id = 0; s_error[0] = 0; s_error_key = s_messaging_failed ? UI_ERROR_PHONE_MESSAGING : UI_NONE; s_attempt = now_seconds();
   s_export_part = 4; s_export_pending = false; s_request_id = 0; s_request_hash = 0; s_request_status = SETTINGS_READY; s_catalog_id = 0;
   for (int i = 0; i < MAX_FAVORITES; i++) { s_arrivals[i].live = false; s_arrivals[i].source_at = 0; }
   send_next(); draw();
@@ -674,6 +674,7 @@ static void select_favorite(int slot) {
 }
 static void add_favorite(void) {
   int direction = draft_direction_at(s_row);
+  if (direction < 0) { notice(UI_NOTICE_DIRECTION_UNAVAILABLE); return; }
   Favorite favorite = { .version = FORMAT };
   copy_label(favorite.station, sizeof(favorite.station), s_stations[s_draft_station].id);
   copy_label(favorite.line, sizeof(favorite.line), s_lines[s_draft_line].id);
@@ -709,9 +710,12 @@ static void select(void) {
       else go(LINES, true);
     } else { invalidate_arrivals(); begin_session(); }
   } else if (s_view == LINES) {
-    s_draft_line = s_row; s_draft_station = MAX_STATIONS; go(STATIONS, true);
+    if (s_row >= s_line_count) notice(UI_NOTICE_LINE_UNAVAILABLE);
+    else { s_draft_line = s_row; s_draft_station = MAX_STATIONS; go(STATIONS, true); }
   } else if (s_view == STATIONS) {
-    s_draft_station = draft_station_at(s_row); go(DIRECTIONS, true);
+    int station = draft_station_at(s_row);
+    if (station < 0) notice(UI_NOTICE_STATION_UNAVAILABLE);
+    else { s_draft_station = station; go(DIRECTIONS, true); }
   }
   else if (s_view == DIRECTIONS) add_favorite();
   else if (s_view == ACTIONS) {
@@ -904,9 +908,9 @@ static void menu_label(int row, char *title, size_t size, char *detail, size_t d
     int count = favorite_count();
     if (row < count) { Labels labels = labels_for(&s_favorites[favorite_at(row)]); copy_label(title, size, labels.station); copy_label(detail, detail_size, labels.direction); }
     else copy_label(title, size, row == count ? localization_get(UI_MENU_ADD_FAVOURITE) : localization_get(UI_MENU_RETRY_DATA));
-  } else if (s_view == STATIONS) copy_label(title, size, s_stations[draft_station_at(row)].name);
-  else if (s_view == LINES) copy_label(title, size, s_lines[row].name);
-  else if (s_view == DIRECTIONS) copy_label(title, size, s_stations[draft_direction_at(row)].name);
+  } else if (s_view == STATIONS) { int station = draft_station_at(row); copy_label(title, size, station >= 0 ? s_stations[station].name : localization_get(UI_MENU_UNAVAILABLE)); }
+  else if (s_view == LINES) copy_label(title, size, row < s_line_count ? s_lines[row].name : localization_get(UI_MENU_UNAVAILABLE));
+  else if (s_view == DIRECTIONS) { int direction = draft_direction_at(row); copy_label(title, size, direction >= 0 ? s_stations[direction].name : localization_get(UI_MENU_UNAVAILABLE)); }
   else if (s_view == ACTIONS) copy_label(title, size, row ? localization_get(UI_MENU_REMOVE_FAVOURITE) : localization_get(UI_MENU_RETRY_LIVE));
   else copy_label(title, size, row ? localization_get(UI_MENU_REMOVE_CONFIRM) : localization_get(UI_MENU_KEEP_FAVOURITE));
 }
@@ -1051,7 +1055,7 @@ static void init(void) {
   if (!s_layer) return;
   layer_set_update_proc(s_layer, update_layer); layer_add_child(window_get_root_layer(s_window), s_layer);
   app_message_register_inbox_received(receive_packet); app_message_register_outbox_sent(outbox_sent); app_message_register_outbox_failed(outbox_failed);
-  if (app_message_open(4096, 1024) != APP_MSG_OK) s_error_key = UI_ERROR_PHONE_MESSAGING;
+  s_messaging_failed = app_message_open(4096, 1024) != APP_MSG_OK;
   connection_service_subscribe((ConnectionHandlers){ .pebble_app_connection_handler = connection_changed });
   app_focus_service_subscribe(focus_changed); tick_timer_service_subscribe(SECOND_UNIT, tick);
   window_stack_push(s_window, true); begin_session();

@@ -27,7 +27,6 @@ runs:
     - name: Test the selected target without rebuilding
       shell: bash
       env:
-        CI: 'true'
         E2E_PROJECT: ${{ inputs.platform }}
         E2E_WORKERS: ${{ inputs.workers }}
         E2E_REPEAT: ${{ inputs.repeat }}
@@ -35,7 +34,6 @@ runs:
         PLAYWRIGHT_BLOB_OUTPUT_FILE: blob-report/report-${{ inputs.platform }}.zip
         PLAYWRIGHT_JUNIT_OUTPUT_FILE: test-results/junit.xml
       run: |
-        case "$E2E_PROJECT" in emery|gabbro) ;; *) echo 'Unsupported watch target' >&2; exit 1 ;; esac
         vmstat --wide --timestamp 1 > e2e-metrics/vmstat.txt &
         sampler=$!
         trap 'kill "$sampler"; wait "$sampler" || true' EXIT
