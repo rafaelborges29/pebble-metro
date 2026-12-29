@@ -254,10 +254,7 @@ bool json_parse(JsonDoc *doc, const char *text, size_t length,
 static const JsonToken *get_token(const JsonDoc *doc, int index) {
   if (!doc || !doc->text || !doc->tokens || index < 0 || index >= doc->count)
     return NULL;
-  const JsonToken *token = &doc->tokens[index];
-  if (token->start > token->end || token->end > doc->length ||
-      token->next <= index || token->next > doc->count) return NULL;
-  return token;
+  return &doc->tokens[index];
 }
 
 static size_t utf8(uint32_t value, unsigned char out[4]) {
@@ -329,26 +326,19 @@ int json_get(const JsonDoc *doc, int object_index, const char *key) {
   int result = -1;
   int index = object_index + 1;
   for (uint16_t i = 0; i < object->size; ++i) {
-    const JsonToken *name = get_token(doc, index);
-    const JsonToken *value = get_token(doc, index + 1);
-    if (!name || name->type != JSON_STRING || !value ||
-        name->next != index + 1 || value->next > object->next) return -1;
     if (json_equal(doc, index, key)) {
       if (result != -1) return -1;
       result = index + 1;
     }
-    index = value->next;
+    index = doc->tokens[index + 1].next;
   }
-  return index == object->next ? result : -1;
+  return result;
 }
 
 bool json_number(const JsonDoc *doc, int index, double *out) {
   const JsonToken *token = get_token(doc, index);
   if (!token || token->type != JSON_NUMBER || !out) return false;
   size_t position = token->start;
-  if (!number_end(doc->text, token->end, &position) || position != token->end)
-    return false;
-  position = token->start;
   bool negative = doc->text[position] == '-';
   if (negative) ++position;
 
@@ -358,8 +348,6 @@ bool json_number(const JsonDoc *doc, int index, double *out) {
   unsigned significant = 0;
   int exponent = 0;
   bool fraction = false;
-  int discarded = -1;
-  bool sticky = false;
   while (position < token->end) {
     char c = doc->text[position];
     if (c == 'e' || c == 'E') break;
@@ -375,14 +363,8 @@ bool json_number(const JsonDoc *doc, int index, double *out) {
         ++significant;
       }
       if (fraction) --exponent;
-    } else {
-      if (!fraction) ++exponent;
-      if (discarded < 0) discarded = (int)d;
-      else if (d) sticky = true;
-    }
+    } else if (!fraction) ++exponent;
   }
-  if (discarded > 5 || (discarded == 5 && (sticky || (mantissa & 1))))
-    ++mantissa;
   if (position < token->end) {
     ++position;
     bool minus = doc->text[position] == '-';

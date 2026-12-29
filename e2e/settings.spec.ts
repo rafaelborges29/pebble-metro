@@ -178,6 +178,13 @@ test('a stale phone selection cannot overwrite a newer on-watch favourite and ca
   await add(config, 'pt-ml-ap', 'pt-ml-ss'); expect(await metro.favorites()).toHaveLength(2); expect(metro.settingsCloses).toBe(0);
 });
 
+test('reloading an unchanged catalogue keeps an open phone selection valid', async ({ metro, page }) => {
+  await metro.favorites(); const config = await metro.openSettings(); await choose(config, 'pt-ml-sa');
+  const loaded = Promise.all(['stations', 'lines'].map(path => page.waitForResponse(`https://api.underlx.com/v1/${path}`)));
+  metro.reloadCatalogue(); await loaded;
+  await add(config, 'pt-ml-sa'); expect(await metro.favorites()).toEqual([metro.favourite]);
+});
+
 test('missing fresh snapshots disable editing and Refresh recovers without closing', async ({ metro }) => {
   await metro.favorites(); metro.pauseSettings(true);
   const config = await metro.openSettings();
