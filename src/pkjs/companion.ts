@@ -3,7 +3,7 @@ import { createTransport } from "./transport.js";
 import { openFeed } from "./feed.js";
 import { createSettings } from "./settings.js";
 import type { Network, Connection, WatchMessage, LocaleRegistry, PhoneLocales } from '../common/types.js';
-import type { CompanionPebble, Timers, Timer, Storage, JsonRequester, JsonCallback, MqttClient, AppMessageEvent } from './platform.js';
+import type { CompanionPebble, Timers, Timer, Storage, JsonRequester, MqttClient, AppMessageEvent } from './platform.js';
 
 interface CompanionOptions {
   Pebble: CompanionPebble; timers: Timers; now(): number; storage: Storage | null;
@@ -29,14 +29,13 @@ export function createCompanion(options: CompanionOptions) {
     send(connection, "invalidation");
   }), network: Network | null = null, cached = false;
   var session: string | null = null, favorite: unknown = null, stations: string[] = [], feed: ReturnType<typeof openFeed> | null = null;
-  var metadataBusy = false, metadataRetry: Timer | null = null, closed = false;
-  var metadataGeneration = 0, cancels: (() => void)[] = [];
+  var metadataBusy = false, metadataRetry: Timer | null = null;
   var connection: Connection = { type: "connection", status: "disconnected" };
   var feedGeneration = 0, announcedConnection: Connection['status'] | null = null, catalogId = 0;
   var settings = createSettings({ Pebble: pebble, timers: timers, localeRegistry: options.localeRegistry, phoneLocales: options.phoneLocales,
     send: function (message, key) { return transport.send(message, key); } });
   function send(message: WatchMessage, key?: string) {
-    if (!session || closed) return;
+    if (!session) return;
     if (message.type === "connection") {
       if ((message.status === "disconnected" && announcedConnection !== "disconnected") ||
           (message.status === "connecting" && announcedConnection === "connected")) feedGeneration = (feedGeneration + 1) >>> 0;
@@ -80,22 +79,19 @@ export function createCompanion(options: CompanionOptions) {
     } catch (_) {}
   }
   function scheduleMetadataRetry() {
-    if (metadataRetry) timers.clearTimeout(metadataRetry);
-    metadataRetry = null;
-    if (closed || !session || (network && !cached)) return;
+    if (!session || (network && !cached)) return;
     metadataRetry = timers.setTimeout(function () {
       metadataRetry = null;
       loadMetadata();
     }, 30000);
   }
   function loadMetadata() {
-    if (metadataBusy || closed) return;
+    if (metadataBusy) return;
     if (metadataRetry) timers.clearTimeout(metadataRetry);
     metadataRetry = null;
     metadataBusy = true;
-    var generation = ++metadataGeneration, stationData: unknown, lineData: unknown, count = 0, failed = false;
+    var stationData: unknown, lineData: unknown, count = 0, failed = false;
     function result(kind: string, error: unknown, data: unknown) {
-      if (closed || generation !== metadataGeneration) return;
       if (error) { failed = true; console.log("UnderLX " + kind + ": " + (object(error) ? error.message : undefined)); }
       if (kind === "stations") stationData = data; else lineData = data;
       count++;
@@ -118,21 +114,10 @@ export function createCompanion(options: CompanionOptions) {
       selection();
       scheduleMetadataRetry();
     }
-    ["stations", "lines"].forEach(function (path) { request(path, function (error, data) { result(path, error, data); }); });
-  }
-  function request(path: string, callback: JsonCallback) {
-    var cancel: (() => void) | void = undefined, complete = false;
-    function done(error: unknown, data?: unknown) {
-      if (complete) return;
-      complete = true;
-      if (cancel) cancels = cancels.filter(function (c) { return c !== cancel; });
-      if (!closed) callback(error, data);
-    }
-    try { cancel = options.request(path, done); } catch (error) { if (!complete) done(error); }
-    if (!complete && typeof cancel === "function") cancels.push(cancel);
+    ["stations", "lines"].forEach(function (path) { options.request(path, function (error, data) { result(path, error, data); }); });
   }
   function startFeed() {
-    if (feed || closed) return;
+    if (feed) return;
     feed = openFeed({ createClient: options.createClient, timers: timers, now: now, onEvent: function (event) {
       if (event.type === "connection") connection = event;
       send(event, event.type === "arrivals" ? "arrivals:" + event.station : undefined);
@@ -140,7 +125,6 @@ export function createCompanion(options: CompanionOptions) {
     feed.setStations(stations);
   }
   function receive(event: AppMessageEvent) {
-    if (closed) return;
     var command: unknown;
     try {
       var raw = event.payload && event.payload.DATA;
@@ -180,19 +164,5 @@ export function createCompanion(options: CompanionOptions) {
   }
   loadCache();
   pebble.addEventListener("appmessage", receive);
-  return {
-    wake: transport.wake,
-    receive: receive,
-    close: function () {
-      closed = true;
-      metadataGeneration++;
-      if (metadataRetry) timers.clearTimeout(metadataRetry);
-      cancels.forEach(function (cancel) { cancel(); });
-      cancels = [];
-      if (feed) feed.close();
-      settings.close();
-      transport.close();
-      if (pebble.removeEventListener) pebble.removeEventListener("appmessage", receive);
-    }
-  };
+  return { wake: transport.wake };
 }

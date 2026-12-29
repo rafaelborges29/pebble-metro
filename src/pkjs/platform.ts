@@ -13,7 +13,6 @@ interface PebbleEvents {
 }
 export interface CompanionPebble {
   addEventListener<K extends keyof PebbleEvents>(name: K, callback: (event: PebbleEvents[K]) => void): void;
-  removeEventListener?<K extends keyof PebbleEvents>(name: K, callback: (event: PebbleEvents[K]) => void): void;
   sendAppMessage(data: { DATA: string }, success?: () => void, failure?: () => void): void;
   openURL(url: string): unknown;
   sendConfigMessage?(message: unknown): void;
@@ -24,7 +23,7 @@ export interface SettingsBridge {
 }
 export interface Storage { getItem(key: string): string | null; setItem(key: string, value: string): void }
 export type JsonCallback = (error: unknown, data?: unknown) => void;
-export type JsonRequester = (path: string, callback: JsonCallback) => (() => void) | void;
+export type JsonRequester = (path: string, callback: JsonCallback) => void;
 // Only the installed Paho API used by this app; no replacement client or runtime shim.
 export interface MqttMessage { destinationName: string; payloadBytes: { byteLength: number }; payloadString: string }
 interface SubscriptionOptions { timeout: number; onFailure(): void }

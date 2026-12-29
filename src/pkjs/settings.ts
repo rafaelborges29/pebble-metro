@@ -29,7 +29,7 @@ export function createSettings(options: SettingsOptions) {
   var session: string | null = null, network: Network | null = null, catalog = 0;
   var assembly: Assembly | null = null, state: State | null = null, edit: Edit | null = null;
   var request = 0, pending: SaveJob | null = null, reader: Reader | null = null;
-  var openingTimer: Timer | null = null, opening = 0, closed = false;
+  var openingTimer: Timer | null = null, opening = 0;
   var live = typeof pebble.sendConfigMessage === "function";
   function send(message: WatchMessage, key: string) { return session && options.send(message, "settings:" + key); }
   function usable() { return state && state.catalog === catalog && network; }
@@ -58,7 +58,7 @@ export function createSettings(options: SettingsOptions) {
     send({ type: "settings-get" }, "get");
     var waited = 0;
     function show() {
-      if (closed || visit !== opening) return;
+      if (visit !== opening) return;
       var fresh = state && state.snapshot !== previous;
       if ((!usable() || !fresh || pending) && waited < 5000) {
         waited += 100; openingTimer = timers.setTimeout(show, 100); return;
@@ -80,7 +80,7 @@ export function createSettings(options: SettingsOptions) {
     var data = event.data;
     try {
       if (!object(data) || JSON.stringify(data).length > 5000 || data.v !== 1 || typeof data.edit !== "string") throw new Error("Invalid message");
-      if (closed || !edit || data.edit !== edit.token || edit.session !== session) { event.respond({ status: "expired", view: null }); return; }
+      if (!edit || data.edit !== edit.token || edit.session !== session) { event.respond({ status: "expired", view: null }); return; }
       if (pending || reader) { event.respond({ status: "busy", view: null }); return; }
       if (data.type === "settings-read") {
         reader = { token: data.edit, respond: event.respond, previous: state && state.snapshot, timer: null };
@@ -129,16 +129,6 @@ export function createSettings(options: SettingsOptions) {
         if (reader && reader.previous !== state.snapshot && usable()) finishRead("ready");
       }
       send({ type: "settings-receipt", snapshot: message.snapshot, part: message.part }, "receipt");
-    },
-    close: function () {
-      closed = true; edit = null;
-      finishRead("expired"); finishSave("unknown");
-      if (openingTimer) timers.clearTimeout(openingTimer);
-      if (pebble.removeEventListener) {
-        pebble.removeEventListener("showConfiguration", open);
-        pebble.removeEventListener("webviewclosed", pageClosed);
-        if (live) pebble.removeEventListener("configmessage", configMessage);
-      }
     }
   };
 }

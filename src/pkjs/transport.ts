@@ -10,16 +10,16 @@ interface Batch {
 // advancing. Partial or unconsumed batches must never renew an arrival estimate.
 export function createTransport(pebble: CompanionPebble, timers: Timers, onInvalidationLoss: () => void) {
   var session: string | null = null, sequence = 0, queue: Batch[] = [], active: Batch | null | undefined = null;
-  var busy = false, retry: Timer | null | undefined, closed = false;
+  var busy = false, retry: Timer | null | undefined;
   function clearRetry() { if (retry) timers.clearTimeout(retry); retry = null; }
   function wake() {
-    if (busy || session || closed) return;
+    if (busy || session) return;
     busy = true;
     var called = false;
     function done(ok: boolean) {
       if (called) return;
       called = true; busy = false;
-      if (!ok && !session && !closed) retry = timers.setTimeout(function () { retry = null; wake(); }, 1000);
+      if (!ok && !session) retry = timers.setTimeout(function () { retry = null; wake(); }, 1000);
       else pump();
     }
     try { pebble.sendAppMessage({ DATA: '{}' }, function () { done(true); }, function () { done(false); }); }
@@ -66,7 +66,7 @@ export function createTransport(pebble: CompanionPebble, timers: Timers, onInval
   return {
     wake: wake,
     receipt: receipt,
-    reset: function (nextSession: string | null) {
+    reset: function (nextSession: string) {
       session = nextSession; queue = []; active = null; clearRetry();
       // Keep busy until any old-session send callback releases the wire.
     },
@@ -107,7 +107,6 @@ export function createTransport(pebble: CompanionPebble, timers: Timers, onInval
     },
     setStations: function (stations: string[]) {
       queue = queue.filter(function (batch) { return batch.invalidates || batch.key.indexOf('arrivals:') !== 0 || stations.indexOf(batch.key.slice(9)) !== -1; });
-    },
-    close: function () { closed = true; this.reset(null); }
+    }
   };
 }
