@@ -1,4 +1,4 @@
-import { validateFavorites, object } from "../common/metro.js";
+import { validateFavorites, id, object } from "../common/metro.js";
 import { settingsPage } from "./settings-page.js";
 import type { Network, FavoriteTriple, FavoriteSlot, LocaleRegistry, PhoneLocales, WatchMessage,
   SettingsStatus, SettingsReply, SettingsView, SettingsModel, SettingsSnapshot } from '../common/types.js';
@@ -18,7 +18,7 @@ interface Assembly extends Header { parts: (FavoriteSlot[] | undefined)[] }
 interface State extends Omit<Header, 'request' | 'status'> { slots: FavoriteSlot[] }
 
 function uint(value: unknown, min: number): value is number { return typeof value === "number" && isFinite(value) && value % 1 === 0 && value >= min && value <= 4294967295; }
-function route(value: unknown): value is FavoriteTriple { return Array.isArray(value) && value.length === 3 && value.every(function (id: unknown) { return typeof id === "string" && /^[a-zA-Z0-9_-]{1,48}$/.test(id); }); }
+function route(value: unknown): value is FavoriteTriple { return Array.isArray(value) && value.length === 3 && value.every(id); }
 var STATUSES: readonly string[] = ["ready", "saved", "conflict", "invalid", "storage", "unknown"];
 
 function settingsStatus(value: unknown): value is SettingsStatus { return typeof value === 'string' && STATUSES.indexOf(value) !== -1; }

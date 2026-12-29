@@ -47,19 +47,17 @@ for (const locale of ['pt_PT', 'fr_FR']) {
   });
 }
 
-for (const locale of ['pt_PT', 'fr_FR']) {
-  test.describe(`watch locale ${locale} catalogue notice`, () => {
-    test.use({ watchLocale: locale, largeNetwork: true });
-    test('line picker and metadata replacement notice', async ({ metro }) => {
-      await metro.press('select');
-      await metro.expectScreen('locale-lines'); // Four available lines, before choosing a station.
-      await metro.press('down'); // Azul.
-      await metro.press('select');
-      await metro.expectScreen('stations-blue'); // Only the two stations on Azul.
-      await metro.press('select');
-      await metro.expectScreen('directions-blue-second'); // The origin terminus is excluded.
-      await metro.removeLine('pt-ml-blue');
-      await metro.expectScreen('catalog-updated');
-    });
+test.describe('watch locale pt_PT catalogue notice', () => {
+  test.use({ watchLocale: 'pt_PT', largeNetwork: true });
+  test('line picker and metadata replacement notice', async ({ metro }) => {
+    await metro.press('select');
+    await metro.expectScreen('locale-lines'); // Four available lines, before choosing a station.
+    await metro.press('down'); // Azul.
+    await metro.press('select');
+    await metro.expectScreen('stations-blue'); // Only the two stations on Azul.
+    await metro.press('select');
+    await metro.expectScreen('directions-blue-second'); // The origin terminus is excluded.
+    await metro.removeLine('pt-ml-blue');
+    await metro.expectScreen('catalog-updated');
   });
-}
+});

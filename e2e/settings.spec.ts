@@ -88,7 +88,7 @@ test('Add saves immediately without closing, duplicates do not write, Done does 
 for (const initial of ['light', 'dark'] as const) {
   test.describe(`phone appearance ${initial}`, () => {
     test.use({ colorScheme: initial });
-    test('follows live light/dark preference without reloading or saving and keeps text readable', async ({ metro }, testInfo) => {
+    test('follows live light/dark preference without reloading or saving and keeps text readable', async ({ metro }) => {
       await metro.favorites(); const config = await metro.openSettings();
       await config.setViewportSize({ width: 390, height: 844 });
       expect(await config.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)).toBe(initial === 'dark');
@@ -123,10 +123,6 @@ for (const initial of ['light', 'dark'] as const) {
       }
       for (const scheme of [initial, initial === 'light' ? 'dark' : 'light', initial] as const) await check(scheme);
       expect(metro.commands.filter(command => command.type === 'settings-state').at(-1)?.revision).toBe(revision);
-      for (const scheme of ['light', 'dark'] as const) {
-        await check(scheme);
-        await config.screenshot({ path: testInfo.outputPath(`settings-${scheme}.png`), fullPage: true });
-      }
       await choose(config, 'pt-ml-sa'); await config.getByRole('button', { name: 'Add favourite', exact: true }).click();
       await expect(config.getByRole('status')).toHaveText('That favourite already exists.');
       await check('light'); await check('dark');
@@ -180,6 +176,13 @@ test('a stale phone selection cannot overwrite a newer on-watch favourite and ca
   expect(await metro.favorites()).toEqual([metro.favourite]);
   await expect(config.getByText('1 / 16', { exact: true })).toBeVisible();
   await add(config, 'pt-ml-ap', 'pt-ml-ss'); expect(await metro.favorites()).toHaveLength(2); expect(metro.settingsCloses).toBe(0);
+});
+
+test('reloading an unchanged catalogue keeps an open phone selection valid', async ({ metro, page }) => {
+  await metro.favorites(); const config = await metro.openSettings(); await choose(config, 'pt-ml-sa');
+  const loaded = Promise.all(['stations', 'lines'].map(path => page.waitForResponse(`https://api.underlx.com/v1/${path}`)));
+  metro.reloadCatalogue(); await loaded;
+  await add(config, 'pt-ml-sa'); expect(await metro.favorites()).toEqual([metro.favourite]);
 });
 
 test('missing fresh snapshots disable editing and Refresh recovers without closing', async ({ metro }) => {

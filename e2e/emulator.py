@@ -47,9 +47,7 @@ logging.basicConfig(stream=sys.stderr, level=logging.WARNING)
 
 
 def run():
-    platform = sys.argv[1] if len(sys.argv) == 2 else "emery"
-    if platform not in ("emery", "gabbro"):
-        raise ValueError(f"Unsupported platform: {platform}")
+    platform = sys.argv[1]
     round_display = platform == "gabbro"
     size = (260, 260) if round_display else (200, 228)
     sdk = Path(sdk_manager.path_for_sdk("4.33.1"))
@@ -150,8 +148,6 @@ def run():
                         # Set ONLY firmware locale state, leaving the app/API/renderer untouched.
                         # See docs/e2e.md; this does not test the physical settings UI.
                         locale = params["locale"]
-                        if locale not in ("pt_PT", "fr_FR"):
-                            raise ValueError(f"Unsupported test locale: {locale}")
                         connection.fetch_watch_info()  # Wait for firmware startup/handshake.
                         subprocess.run([
                             str(toolchain / "arm-none-eabi/bin/arm-none-eabi-gdb"),

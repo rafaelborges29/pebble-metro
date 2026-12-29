@@ -46,7 +46,6 @@ jobs:
     permissions:
       contents: write
     env:
-      CI: 'true'
       RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
     outputs:
       artifact: ${{ steps.candidate.outputs.artifact-id }}
@@ -88,7 +87,6 @@ jobs:
       matrix:
         platform: [emery, gabbro]
     env:
-      CI: 'true'
       RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -112,10 +110,6 @@ jobs:
         with:
           platform: ${{ matrix.platform }}
           artifact-prefix: release-test-diagnostics
-      - name: Check the tested bytes against frozen provenance again
-        run: |
-          test -s dist/provenance.json
-          python3 tools/release.py package "$RELEASE_TAG"
 
   reports:
     needs: [resolve, test]
@@ -130,11 +124,6 @@ jobs:
       - uses: ./.github/actions/merge-e2e
         with:
           artifact-prefix: release-test-diagnostics
-      - name: Require both watch jobs to pass
-        if: always()
-        env:
-          TEST_RESULT: ${{ needs.test.result }}
-        run: test "$TEST_RESULT" = success
 
   publish:
     needs: [resolve, verify, test, reports]

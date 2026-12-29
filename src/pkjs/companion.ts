@@ -1,4 +1,4 @@
-import { parseNetwork, parseFavorites, object } from "../common/metro.js";
+import { parseNetwork, favoriteStation, object } from "../common/metro.js";
 import { createTransport } from "./transport.js";
 import { openFeed } from "./feed.js";
 import { createSettings } from "./settings.js";
@@ -63,8 +63,8 @@ export function createCompanion(options: CompanionOptions) {
     });
   }
   function selection() {
-    var valid = network && parseFavorites(JSON.stringify([favorite]), network)[0];
-    stations = valid ? [valid.station] : [];
+    var station = network && favoriteStation(favorite, network);
+    stations = station ? [station] : [];
     transport.setStations(stations);
     if (feed) feed.setStations(stations);
   }
@@ -100,8 +100,9 @@ export function createCompanion(options: CompanionOptions) {
       if (!failed) {
         try {
           var parsed = parseNetwork(stationData, lineData);
+          // An unchanged reload must not reject a settings page opened before it.
+          if (JSON.stringify(parsed) !== JSON.stringify(network)) catalogId = (catalogId + 1) >>> 0 || 1;
           network = parsed;
-          catalogId = (catalogId + 1) >>> 0 || 1;
           cached = false;
           if (options.storage) { try { options.storage.setItem(CACHE_KEY, JSON.stringify(parsed)); } catch (_) {} }
         } catch (error) { failed = true; console.log("UnderLX metadata: " + (object(error) ? error.message : undefined)); }
@@ -156,9 +157,6 @@ export function createCompanion(options: CompanionOptions) {
     } else if (command.type === "watch") {
       favorite = command.favorite || null;
       selection();
-    } else if (command.type === "refresh") {
-      loadMetadata();
-      if (feed) feed.refresh();
     } else if (command.type === "catalog") {
       catalog();
       loadMetadata();

@@ -21,7 +21,7 @@ export function openFeed(options: { timers: Timers; now(): number; createClient(
   function lost(error: string) {
     if (retry) return;
     discardClient();
-    emit({ type: "connection", status: "disconnected", error: error || "Feed unavailable" });
+    emit({ type: "connection", status: "disconnected", error: error });
     stations.forEach(function (station) { emit({ type: "arrivals", station: station, predictions: [], at: options.now() }); });
     retry = timers.setTimeout(function () { retry = null; connect(); }, delay);
     delay = Math.min(30000, delay * 2);
@@ -72,8 +72,7 @@ export function openFeed(options: { timers: Timers; now(): number; createClient(
   }
   connect();
   return {
-    setStations: function (ids: string[]) {
-      var next = ids.filter(function (id, i) { return ids.indexOf(id) === i; }).slice(0, 2);
+    setStations: function (next: string[]) {
       var previous = stations;
       stations = next;
       if (!connected) return;

@@ -4,7 +4,7 @@ import type { Timers, Timer, JsonRequester, JsonCallback } from './platform.js';
 // XHR is available in Android PebbleKit JS; no fetch/AbortController polyfills.
 export function createJsonRequester(options: { XMLHttpRequest: typeof XMLHttpRequest; timers: Timers; now(): number }): JsonRequester {
   return function request(path: string, callback: JsonCallback) {
-    var xhr = new options.XMLHttpRequest(), finished = false, timeout: Timer | undefined;
+    var xhr: XMLHttpRequest, finished = false, timeout: Timer | undefined;
     function finish(error: unknown, data?: unknown) {
       if (finished) return;
       finished = true;
@@ -15,10 +15,10 @@ export function createJsonRequester(options: { XMLHttpRequest: typeof XMLHttpReq
       finish(new Error(message));
       try { xhr.abort(); } catch (_) {}
     }
-    timeout = options.timers.setTimeout(function () { fail("UnderLX timed out"); }, 15000);
     try {
+      xhr = new options.XMLHttpRequest();
+      timeout = options.timers.setTimeout(function () { fail("UnderLX timed out"); }, 15000);
       xhr.open("GET", API + "/" + path, true);
-      xhr.timeout = 15000;
       xhr.onreadystatechange = function () {
         if (finished || xhr.readyState !== 2) return;
         var length = Number(xhr.getResponseHeader("Content-Length"));
@@ -26,7 +26,6 @@ export function createJsonRequester(options: { XMLHttpRequest: typeof XMLHttpReq
       };
       xhr.onprogress = function (event) { if (event.loaded > 1024 * 1024) fail("UnderLX response too large"); };
       xhr.onerror = function () { finish(new Error("UnderLX network error")); };
-      xhr.ontimeout = function () { fail("UnderLX timed out"); };
       xhr.onload = function () {
         if (finished) return;
         try {
