@@ -1,7 +1,7 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import { Effect } from 'effect';
 import { writeFileSync } from 'node:fs';
-import mqtt from 'mqtt-packet';
+import mqtt, { type Packet } from 'mqtt-packet';
 import { acquireEmulator, root, type Button, type Loader, type MemorySample, type Platform } from './emulator';
 
 export type Favourite = { station: string; line: string; direction: string };
@@ -206,9 +206,9 @@ export const test = base.extend<{ metro: Metro; largeNetwork: boolean; watchLoca
             }
             if (!networkAllowed) { socket.close(); return; }
             const parser = mqtt.parser();
-            const send = (packet: mqtt.Packet) => socket.send(mqtt.generate(packet));
+            const send = (packet: Packet) => socket.send(mqtt.generate(packet));
             parser.on('error', (error: Error) => errors.push(error.message));
-            parser.on('packet', (packet: mqtt.Packet) => {
+            parser.on('packet', (packet: Packet) => {
               if (packet.cmd === 'connect') {
                 if (packet.username !== 'ws' || packet.protocolVersion !== 4) errors.push('Unexpected MQTT connection parameters');
                 send({ cmd: 'connack', returnCode: 0, sessionPresent: false });
