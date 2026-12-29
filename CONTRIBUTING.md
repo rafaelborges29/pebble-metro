@@ -37,13 +37,8 @@ imports/captures and downlevel compiler helpers are not.
 
 Automated tests use the emulator E2E suite, which runs both platform projects.
 Use `npm run e2e -- --project=gabbro` (or
-`--project=emery`) for a focused run. New Round 2 baselines live under
-`e2e/screenshots/gabbro/`; the existing Time 2 baselines remain at the root.
-
-The emulator harness needs the Pebble tool and its Python `libpebble2` dependency.
-The tested versions and Linux system packages are pinned in
-[the shared CI setup](.github/actions/setup-pebble/action.yml); interpreter overrides are documented in
-[E2E](docs/e2e.md).
+`--project=emery`) for a focused run. [E2E](docs/e2e.md) covers baselines and
+interpreter overrides.
 
 The production PBW is `build/<checkout-directory-name>.pbw`; both native targets
 are included. Useful commands:
@@ -65,15 +60,12 @@ and E2E stay production-only; no dual-app emulator setup is needed.
 | Development | Metro Lisboa Dev | `af9f9c16-6542-4568-bdd8-01e57443e3d0` |
 
 Use only the [guarded dev installer](README.md#install-development-on-your-watch)
-for owner-requested hardware tests. It validates metadata and both native headers,
-makes a private package copy and installs those exact bytes. Dev starts with its
-own favourites and Internet grants. Open its matching Settings entry and close
-old pages when switching apps; the shared page title still reads Metro Lisboa.
-Android's preview toggle/connectivity remain shared. Logs are not UUID-filtered:
-launch dev before `pebble logs --cloudpebble` (or explicit `--phone PHONE_ADDRESS`).
-Remove only **Metro Lisboa Dev** through Pebble Android if removal is intended;
-updates do not require uninstalling either app. Production release validation
-rejects dev packages.
+for owner-requested hardware tests. Open the matching Settings entry and close old
+pages when switching apps; the shared page title still reads Metro Lisboa. Android's
+preview toggle/connectivity remain shared. Logs are not UUID-filtered: launch dev
+before `pebble logs --cloudpebble` (or explicit `--phone PHONE_ADDRESS`). To remove
+dev, remove only **Metro Lisboa Dev** through Pebble Android. Production release
+validation rejects dev packages.
 
 Hardware coexistence acceptance remains pending: with explicit owner approval,
 keep live favourite A, install dev and save different B, update dev, then remove
@@ -145,11 +137,9 @@ new phone languages also need an explicit bundled-table/language mapping.
 - Keep Portuguese place names, visible text labels and button navigation usable.
 - Update docs when behaviour, setup or commands change. Add relevant coverage to
   the existing real-emulator flows rather than introducing another test framework.
-- Run E2E without updating snapshots first. For intentional UI changes, run
-  `npm run e2e -- --update-snapshots`, inspect every changed image, then rerun
-  normally. Never accept a loader/menu frame as an arrivals baseline.
-- For protocol, cache or navigation changes, also use
-  `npm run e2e -- --repeat-each=2` and inspect memory samples and restart counts.
+- Follow the [snapshot](docs/e2e.md#screenshots-and-synchronization) and
+  [repeat-run](docs/e2e.md#memory-and-crash-diagnosis) rules for UI, protocol, cache
+  or navigation changes.
 - Do not commit build products, local credentials, real-device logs or emulator
   reports. Do not change the app UUID casually: it identifies installed data.
 

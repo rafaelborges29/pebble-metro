@@ -3,13 +3,6 @@
 Metro Lisboa does not operate a custom server, require an app-specific account,
 request GPS, or include app analytics or advertising.
 
-For store distribution, prominently include the user-facing privacy policy in the
-store description, as drafted in [the listing](docs/appstore.md). The
-[Developer Distribution Agreement, section 5.3](https://developer.repebble.com/legal/distribution/)
-requires a privacy policy; optional website/source URL fields do not remove that
-requirement. Linking to this maintainer document alone does not replace the
-prominent customer-facing policy in the store listing.
-
 ## Network connections
 
 While the watch app runs, its phone companion connects directly to:
@@ -59,9 +52,6 @@ Removing a favourite removes it from the current list and attempts to delete its
 saved arrival data. Storage errors are reported. Closing does not erase saved
 favourites or the two-route reopen cache. Clearing all app/phone data is destructive;
 use the platform's app-data controls deliberately.
-
-The 0.2 native app cannot read the earlier Alloy version's separate storage and
-does not erase it as part of an upgrade.
 
 ## Diagnostics
 

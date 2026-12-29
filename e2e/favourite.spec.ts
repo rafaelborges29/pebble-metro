@@ -462,10 +462,8 @@ test.describe('full native data budget', () => {
       await metro.press('select'); // Save the only direction.
       await metro.publish([3, 4, 5]);
       await metro.expectScreen(`header-${colour}`);
-      if (captureAssets && colour === 'yellow') writeFileSync(resolve(root, `docs/assets/issue-5/${metro.platform}-yellow-live.png`), await metro.screenshot());
       await metro.relaunch();
       await metro.expectScreen(`header-${colour}-saved`, 'arrivals');
-      if (captureAssets && colour === 'yellow') writeFileSync(resolve(root, `docs/assets/issue-5/${metro.platform}-yellow-saved.png`), await metro.screenshot());
       await metro.startPhone();
       await metro.publish([3, 4, 5]);
       await metro.expectScreen(`header-${colour}`);
