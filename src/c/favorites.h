@@ -13,7 +13,6 @@ typedef enum { FAVORITES_SAVED, FAVORITES_FAILED, FAVORITES_UNKNOWN } FavoriteSa
 bool favorite_id_valid(const char *id, size_t capacity);
 bool favorite_valid(const Favorite *favorite);
 bool favorite_equal(const Favorite *a, const Favorite *b);
-// Missing bank commits load the existing legacy slots without rewriting them.
 bool favorites_load(Favorite favorites[MAX_FAVORITES]);
 bool favorites_writable(void);
 FavoriteSave favorites_save(const Favorite favorites[MAX_FAVORITES]);

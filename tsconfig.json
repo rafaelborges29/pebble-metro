@@ -11,11 +11,9 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noEmitOnError": true,
-    "esModuleInterop": true,
     "resolveJsonModule": true,
     "rootDir": ".",
     "outDir": "build/phone"
   },
-  "files": ["src/pkjs/index.ts"],
   "include": ["src/pkjs/**/*.ts", "src/common/**/*.ts"]
 }

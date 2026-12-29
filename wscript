@@ -1,8 +1,3 @@
-#
-# This file is the default set of rules to compile a Pebble application.
-#
-# Feel free to customize this to your needs.
-#
 import sys
 
 top = '.'
@@ -16,12 +11,6 @@ def options(ctx):
 
 
 def configure(ctx):
-    """
-    This method is used to configure your build. ctx.load(`pebble_sdk`) automatically configures
-    a build for each valid platform in `targetPlatforms`. Platform-specific configuration: add your
-    change after calling ctx.load('pebble_sdk') and make sure to set the correct environment first.
-    Universal configuration: add your change prior to calling ctx.load('pebble_sdk').
-    """
     # SDK 4.33.1 rejects prerelease labels even though its native generator reads
     # only major/minor. Adapt its validator for our one development suffix, keeping
     # package files and the emitted PBW label intact. Never modify the installed SDK.
@@ -80,8 +69,7 @@ def build(ctx):
         ctx.env = ctx.all_envs[platform]
         ctx.set_group(ctx.env.PLATFORM_NAME)
         app_elf = '{}/pebble-app.elf'.format(ctx.env.BUILD_DIR)
-        # Ignore stale generated FFI when upgrading an existing Alloy checkout.
-        ctx.pbl_build(source=ctx.path.ant_glob('src/c/**/*.c', excl='src/c/mc.ffi.c'), target=app_elf, bin_type='app',
+        ctx.pbl_build(source=ctx.path.ant_glob('src/c/**/*.c'), target=app_elf, bin_type='app',
                       includes=[ctx.path.get_bld().make_node('generated')])
         binaries.append({'platform': platform, 'app_elf': app_elf})
     ctx.env = cached_env
